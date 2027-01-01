@@ -7,6 +7,10 @@ StreamCSV can read CSV data from streams of data.
 This means you can parse arbitrarily large amounts of data without having to fit
 it all into memory at once.
 
+With the default row separator, both LF and CRLF end a record, even when
+the two bytes arrive in separate blocks. Line breaks inside quoted fields
+are preserved. The last record does not need a trailing line break.
+
 ## The high-level `streamcsv` module
 
 A simple example, this will iterate over all records ("lines") of a CSV file:
@@ -38,7 +42,10 @@ streamcsv.records("1,2,3", {header={"a", "b", "c"}})
 ## The `write` module
 
 This module takes care of writing CSV data to strings. It has one function each
-for writing out fields, records and entire files.
+for writing out fields, records and entire files. The default output uses LF.
+To write CRLF with comma-separated fields, use
+`streamcsv.write.file(rows, nil, "\r\n,")`. The last byte of the separator
+pair is the field separator.
 
 ## The low-level `streamcsv.read` module
 
