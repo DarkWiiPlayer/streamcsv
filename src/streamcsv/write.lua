@@ -15,6 +15,8 @@ function write.field(field, sep)
 	else
 		field = tostring(field)
 	end
+	-- A trailing data CR must not merge with the next record's LF.
+	if sep:sub(1, 1) == "\n" then sep = "\r"..sep end
 	if field:find("["..sep.."]") or field:find('^"') then
 		return '"'..field:gsub('"', '""')..'"'
 	else
@@ -40,7 +42,7 @@ function write.record(record, header, sep)
 			buf[i] = write.field(field, sep)
 		end
 	end
-	return table.concat(buf, sep:sub(2,2))
+	return table.concat(buf, sep:sub(-1))
 end
 
 --- @param file string[][]|table<string,string>[]
@@ -53,7 +55,7 @@ function write.file(file, header, sep)
 	end
 	local buf = {}
 	if header then
-		buf[1]=write.record(header)
+		buf[1]=write.record(header, nil, sep)
 		for i, record in ipairs(file) do
 			buf[i+1] = write.record(record, header, sep)
 		end
@@ -62,7 +64,7 @@ function write.file(file, header, sep)
 			buf[i] = write.record(record, header, sep)
 		end
 	end
-	return table.concat(buf, sep:sub(1,1))
+	return table.concat(buf, sep:sub(1, -2))
 end
 
 return write

@@ -28,21 +28,22 @@ end
 --- @return number|nil
 --- @return table|nil
 local function nextrecord(state, counter)
+	if not state[1] then return nil end
 	local record, current, first = streamcsv.read.record(state[1], state[2], state[3], state[4])
 	state[1], state[2] = current, first and first+1
+	if not record then return nil end
+	-- Only newline-delimited CSV accepts an unterminated final row.
+	-- Custom row separators still require their terminator.
+	if not first and state[3] and not state[3]:match("^\r?\n") then return nil end
 	if state.header then
 		streamcsv.header(record, state.header)
 	end
-	if first then
-		return counter+1, record
-	else
-		return nil
-	end
+	return counter+1, record
 end
 
 --- @class (exact) options
 -- Options table to be passed to `streamcsv.records` and `streamcsv.file`
---- @field rowsep? string A single character representing the row separator.
+--- @field rowsep? string A row separator character or "\r\n".
 --- @field colsep? string A single character representing the column separator.
 --- @field header? string|string[] A CSV string or Lua sequence containing the header values, or
 --- any other truthy value to read the first row of the input data.
@@ -88,7 +89,7 @@ function streamcsv.records(input, options)
 			state.header = streamcsv.read.record(options.header, 1, sep)
 		elseif options.header then
 			state.header, state[1], state[2] = streamcsv.read.record(state[1], state[2], state[3], state[4])
-			state[2] = state[2]+1
+			state[2] = state[2] and state[2]+1
 		end
 	end
 
